@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Buku Sederhana - jQuery</title>
+    <!-- Memuat Tailwind CSS untuk styling yang cepat dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat jQuery dari CDN -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Menggunakan font Inter untuk tampilan yang lebih bersih */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-3xl bg-gray-800 rounded-xl shadow-lg p-8">
+        <!-- Judul Aplikasi -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-cyan-400">📚 Aplikasi Manajemen Buku</h1>
+            <p class="text-gray-400 mt-2">Tambah, Lihat, Edit, dan Hapus koleksi bukumu.</p>
+        </div>
+
+        <!-- Form untuk Menambah/Mengedit Buku -->
+        <form id="book-form" class="mb-8 p-6 bg-gray-700 rounded-lg space-y-4">
+            <h2 id="form-title" class="text-xl font-semibold mb-4">Tambah Buku Baru</h2>
+            <!-- Hidden input to store the row being edited -->
+            <input type="hidden" id="edit-mode-indicator">
+            <div>
+                <label for="title" class="block mb-2 text-sm font-medium text-gray-300">Judul Buku</label>
+                <input type="text" id="title" class="w-full p-3 bg-gray-800 border border-gray-600 rounded-md focus:ring-2 focus:ring-cyan-500 focus:outline-none" placeholder="Contoh: Laskar Pelangi" required>
+            </div>
+            <div>
+                <label for="author" class="block mb-2 text-sm font-medium text-gray-300">Penulis</label>
+                <input type="text" id="author" class="w-full p-3 bg-gray-800 border border-gray-600 rounded-md focus:ring-2 focus:ring-cyan-500 focus:outline-none" placeholder="Contoh: Andrea Hirata" required>
+            </div>
+            <div>
+                <label for="year" class="block mb-2 text-sm font-medium text-gray-300">Tahun Terbit</label>
+                <input type="number" id="year" class="w-full p-3 bg-gray-800 border border-gray-600 rounded-md focus:ring-2 focus:ring-cyan-500 focus:outline-none" placeholder="Contoh: 2005" required>
+            </div>
+            <div class="flex space-x-2">
+                 <button type="submit" id="submit-btn" class="w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-4 rounded-md transition duration-300">
+                    Tambah ke Daftar
+                </button>
+                <button type="button" id="cancel-btn" class="w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-md transition duration-300" style="display: none;">
+                    Batal
+                </button>
+            </div>
+        </form>
+
+        <!-- Tabel untuk Menampilkan Daftar Buku -->
+        <div>
+            <h2 class="text-xl font-semibold mb-4">Daftar Koleksi Buku</h2>
+            <div class="overflow-x-auto">
+                <table id="book-table" class="min-w-full text-sm text-left text-gray-300">
+                    <thead class="text-xs text-cyan-300 uppercase bg-gray-700">
+                        <tr>
+                            <th scope="col" class="px-6 py-3">Judul Buku</th>
+                            <th scope="col" class="px-6 py-3">Penulis</th>
+                            <th scope="col" class="px-6 py-3">Tahun</th>
+                            <th scope="col" class="px-6 py-3 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="book-list" class="bg-gray-800">
+                        <!-- Data buku akan ditambahkan di sini secara dinamis -->
+                        <tr id="empty-row" class="border-b border-gray-700">
+                           <td colspan="4" class="px-6 py-4 text-center text-gray-500">Belum ada buku. Silakan tambahkan buku baru.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            let rowBeingEdited = null;
+
+            function checkEmptyState() {
+                if ($('#book-list tr').not('#empty-row').length === 0) {
+                    $('#empty-row').show();
+                } else {
+                    $('#empty-row').hide();
+                }
+            }
+
+            function resetForm() {
+                $('#book-form')[0].reset();
+                $('#form-title').text('Tambah Buku Baru');
+                $('#submit-btn').text('Tambah ke Daftar')
+                    .removeClass('bg-yellow-500 hover:bg-yellow-600')
+                    .addClass('bg-cyan-500 hover:bg-cyan-600');
+                $('#cancel-btn').hide();
+                rowBeingEdited = null;
+            }
+
+            checkEmptyState();
+
+            $('#book-form').on('submit', function(event) {
+                event.preventDefault();
+
+                const title = $('#title').val();
+                const author = $('#author').val();
+                const year = $('#year').val();
+
+                if (title === '' || author === '' || year === '') {
+                    alert('Semua kolom harus diisi!');
+                    return;
+                }
+
+                if (rowBeingEdited) {
+                    rowBeingEdited.find('td').eq(0).text(title);
+                    rowBeingEdited.find('td').eq(1).text(author);
+                    rowBeingEdited.find('td').eq(2).text(year);
+                } else {
+                    const newRow = `
+                        <tr class="border-b border-gray-700 hover:bg-gray-700">
+                            <td class="px-6 py-4 font-medium">${title}</td>
+                            <td class="px-6 py-4">${author}</td>
+                            <td class="px-6 py-4">${year}</td>
+                            <td class="px-6 py-4 text-center space-x-2">
+                                <button class="edit-btn font-medium text-yellow-400 hover:text-yellow-300">
+                                    Edit
+                                </button>
+                                <button class="delete-btn font-medium text-red-500 hover:text-red-400">
+                                    Hapus
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    $('#book-list').append(newRow);
+                }
+
+                resetForm();
+                checkEmptyState();
+            });
+
+            $('#book-list').on('click', '.edit-btn', function() {
+                rowBeingEdited = $(this).closest('tr');
+
+                const title = rowBeingEdited.find('td').eq(0).text();
+                const author = rowBeingEdited.find('td').eq(1).text();
+                const year = rowBeingEdited.find('td').eq(2).text();
+
+                $('#title').val(title);
+                $('#author').val(author);
+                $('#year').val(year);
+
+                $('#form-title').text('Edit Buku');
+                $('#submit-btn').text('Update Data')
+                    .removeClass('bg-cyan-500 hover:bg-cyan-600')
+                    .addClass('bg-yellow-500 hover:bg-yellow-600');
+                $('#cancel-btn').show();
+
+                 $('html, body').animate({ scrollTop: 0 }, 'slow');
+            });
+            
+            $('#cancel-btn').on('click', function() {
+                resetForm();
+            });
+
+            $('#book-list').on('click', '.delete-btn', function() {
+                if ($(this).closest('tr').is(rowBeingEdited)) {
+                    resetForm();
+                }
+                $(this).closest('tr').remove();
+                checkEmptyState();
+            });
+
+        });
+    </script>
+
+</body>
+</html>
+
